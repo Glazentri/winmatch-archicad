@@ -55,3 +55,11 @@ test('original XLSX round trip preserves IDs, dimensions, hidden column, styles 
  const returned=new ExcelJS.Workbook();await returned.xlsx.load(await copy.xlsx.writeBuffer());
  const result=returned.getWorksheet('Schedule');assert.equal(result.getCell('A2').value,'W01');assert.equal(result.getCell('D2').value,1200);assert.equal(result.getCell('E2').value,1800);assert.equal(result.getCell('K2').value,'Pearl White');assert.equal(result.getColumn(2).hidden,true);assert.equal(result.getCell('A1').font.bold,true);assert.equal(returned.getWorksheet('Unchanged').getCell('A1').value,'Unaffected workbook content');assert.equal(ws.getCell('K2').value,'TBC');
 });
+
+test('schedule limits count logical records and stop before parsing excess data',()=>{
+ const record='"a,b\nline"'+','.repeat(249)+'\r\n';
+ assert.equal(E.delimited(record,',')[0].length,250);
+ assert.equal(E.delimited('x\r\n'.repeat(10000),',').length,10000);
+ assert.throws(()=>E.delimited('x\n'.repeat(10000)+'"unclosed',','),/10,000 rows/);
+ assert.throws(()=>E.delimited('\t'.repeat(250)+'"unclosed','\t'),/250 columns/);
+});
